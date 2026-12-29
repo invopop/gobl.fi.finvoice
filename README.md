@@ -15,7 +15,7 @@ Released under the Apache 2.0 [LICENSE](https://github.com/invopop/gobl.fi.finvo
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/invopop/gobl.fi.finvoice)
 
 This module is two things: a GOBL tax addon (`fi-finvoice-v3`) in the `addon`
-package, with the Finvoice rules and the e-invoice operator extension, and a
+package, with the Finvoice rules and the Finvoice extensions, and a
 converter in both directions in the root package:
 
 - `Convert(env, opts...)` writes Finvoice 3.0 from a GOBL invoice or credit
@@ -149,7 +149,7 @@ holds a Business ID or GLN address still builds (EN 16931 `ORG-PARTY-04`).
 Endpoints with other schemes and inboxes are left alone, and parties without an
 OVT are not changed.
 
-The addon declares one extension, **`fi-finvoice-operator`**: the identifier
+The addon declares two extensions. **`fi-finvoice-operator`** is the identifier
 of the e-invoice operator (intermediator) that serves a party's e-invoice
 address, quoted alongside that address. That is an operator's OVT code such
 as `003700010001`, or a bank's BIC such as `NDEAFIHH`. A Finnish address may
@@ -157,7 +157,11 @@ be registered with several operators, and the operator decides where an
 invoice is delivered, so set it on the party that receives the message: the
 customer, or the supplier of a self-billed invoice.
 
-The addon registers validation rules, normalizers and the extension into
+**`fi-finvoice-document-type`**, in the invoice's `tax.ext`, marks a payment
+reminder (`INV08`) or a collection note (`INV05`), which GOBL has no invoice
+type for. Other invoices go without it.
+
+The addon registers validation rules, normalizers and the extensions into
 GOBL's global registry, and lives in its own module so that only projects
 handling Finnish Finvoice documents take on its weight.
 
@@ -206,7 +210,8 @@ requires.
   `OriginalInvoiceReference` there is room for one preceding document only,
   so the addon allows one. The parser reads both elements.
 - **Invoice type.** `InvoiceTypeCode` is `INV01`, `INV02`, `INV06` or
-  `INV07` from the GOBL type and tags, and `InvoiceTypeCodeUN` the UNTDID
+  `INV07` from the GOBL type and tags, or `INV05` or `INV08` when a standard
+  invoice has `fi-finvoice-document-type`, and `InvoiceTypeCodeUN` the UNTDID
   1001 code the EN 16931 addon records.
 - **Texts are fitted, identifiers are not.** The addon refuses identifiers
   too long for their element before conversion. Names and notes are spread
@@ -254,8 +259,13 @@ result declares `fi-finvoice-v3`:
   `fi-finvoice-operator` of each party.
 - VAT numbers are kept, spaced or hyphenated ones too, and validation
   reports a wrong one.
-- Only invoices are read: `INV01`, `INV02`, `INV06` and `INV07`. Quotations,
-  orders, reminders and the other messages of the code list, and copies and
+- Only invoices are read: `INV01`, `INV02`, `INV05`, `INV06`, `INV07` and
+  `INV08`. A collection note (`INV05`) or payment reminder (`INV08`) reads as
+  a standard invoice with its code in `fi-finvoice-document-type`. It asks for
+  a debt that may already have been invoiced, so whoever books it should check
+  that extension. `RowOverDuePaymentDetails`, the original invoice, interest
+  and collection data on its rows, is left out. Quotations, orders and the
+  other messages of the code list, and copies and
   cancellations of an invoice, are refused with `ErrUnsupportedDocumentType`.
 - The GOBL type comes from `InvoiceTypeCodeUN` when given and mapped, else
   from `InvoiceTypeCode`; the schema allows any UNTDID 1001 code there, and

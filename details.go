@@ -1,6 +1,7 @@
 package finvoice
 
 import (
+	"github.com/invopop/gobl.fi.finvoice/addon"
 	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/catalogues/cef"
@@ -14,15 +15,19 @@ import (
 // Finvoice invoice type codes from the SPY code list (guidelines §10.5) and
 // their English texts.
 const (
-	typeCodeInvoice     = "INV01"
-	typeCodeCreditNote  = "INV02"
-	typeCodeProforma    = "INV06"
-	typeCodeSelfBilling = "INV07"
+	typeCodeInvoice        = "INV01"
+	typeCodeCreditNote     = "INV02"
+	typeCodeCollectionNote = string(addon.DocumentTypeCollectionNote)
+	typeCodeProforma       = "INV06"
+	typeCodeSelfBilling    = "INV07"
+	typeCodeReminder       = string(addon.DocumentTypeReminder)
 
-	typeTextInvoice     = "INVOICE"
-	typeTextCreditNote  = "CREDIT NOTE"
-	typeTextProforma    = "PRO FORMA INVOICE"
-	typeTextSelfBilling = "SELFBILLING"
+	typeTextInvoice        = "INVOICE"
+	typeTextCreditNote     = "CREDIT NOTE"
+	typeTextCollectionNote = "COLLECTION NOTE"
+	typeTextProforma       = "PRO FORMA INVOICE"
+	typeTextSelfBilling    = "SELFBILLING"
+	typeTextReminder       = "REMINDER INVOICE"
 
 	typeCodeList = "SPY"
 
@@ -161,6 +166,12 @@ func finvoiceType(inv *bill.Invoice) (code, text string) {
 		return typeCodeProforma, typeTextProforma
 	case inv.HasTags(tax.TagSelfBilled):
 		return typeCodeSelfBilling, typeTextSelfBilling
+	}
+	switch inv.Tax.Ext.Get(addon.ExtKeyDocumentType) {
+	case addon.DocumentTypeCollectionNote:
+		return typeCodeCollectionNote, typeTextCollectionNote
+	case addon.DocumentTypeReminder:
+		return typeCodeReminder, typeTextReminder
 	default:
 		return typeCodeInvoice, typeTextInvoice
 	}

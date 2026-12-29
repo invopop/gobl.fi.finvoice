@@ -3,13 +3,25 @@ package finvoice_test
 import (
 	"testing"
 
+	"github.com/invopop/gobl.fi.finvoice/addon"
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cal"
+	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/num"
 	"github.com/invopop/gobl/org"
 	"github.com/invopop/gobl/tax"
 	"github.com/stretchr/testify/assert"
 )
+
+// withDocumentType marks an invoice as a reminder or a collection note.
+func withDocumentType(code cbc.Code) func(inv *bill.Invoice) {
+	return func(inv *bill.Invoice) {
+		if inv.Tax == nil {
+			inv.Tax = new(bill.Tax)
+		}
+		inv.Tax.Ext = inv.Tax.Ext.Set(addon.ExtKeyDocumentType, code)
+	}
+}
 
 func TestConvertTypes(t *testing.T) {
 	tests := []struct {
@@ -20,6 +32,8 @@ func TestConvertTypes(t *testing.T) {
 		{"standard", func(*bill.Invoice) {}, "INV01", "380", "INVOICE"},
 		{"proforma", func(inv *bill.Invoice) { inv.Type = bill.InvoiceTypeProforma }, "INV06", "325", "PRO FORMA INVOICE"},
 		{"self-billed", func(inv *bill.Invoice) { inv.SetTags(tax.TagSelfBilled) }, "INV07", "389", "SELFBILLING"},
+		{"reminder", withDocumentType(addon.DocumentTypeReminder), "INV08", "380", "REMINDER INVOICE"},
+		{"collection note", withDocumentType(addon.DocumentTypeCollectionNote), "INV05", "380", "COLLECTION NOTE"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

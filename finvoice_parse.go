@@ -165,6 +165,10 @@ func (p *parser) invoice() (*bill.Invoice, error) {
 		tags = append(tags, tax.TagSelfBilled)
 	}
 	inv.SetTags(tags...)
+	switch code := strings.TrimSpace(det.TypeCode.Value); code {
+	case typeCodeCollectionNote, typeCodeReminder:
+		inv.Tax.Ext = inv.Tax.Ext.Set(addon.ExtKeyDocumentType, cbc.Code(code))
+	}
 
 	var err error
 	if inv.IssueDate, err = parseDate(det.InvoiceDate.Value); err != nil {

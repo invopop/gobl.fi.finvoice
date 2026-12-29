@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/invopop/gobl.fi.finvoice/addon"
+	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/rules"
 	"github.com/invopop/gobl/tax"
@@ -61,4 +62,17 @@ func TestOperatorExtension(t *testing.T) {
 		require.NoError(t, inv.Calculate())
 		assert.ErrorContains(t, rules.Validate(inv), "supplier 'fi-finvoice-operator' extension must be 2 to 35 letters or digits")
 	})
+}
+
+func TestDocumentTypeExtension(t *testing.T) {
+	withType := func(t *testing.T, code cbc.Code) error {
+		t.Helper()
+		inv := testInvoiceStandard(t)
+		inv.Tax = &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{addon.ExtKeyDocumentType: code})}
+		require.NoError(t, inv.Calculate())
+		return rules.Validate(inv)
+	}
+	assert.NoError(t, withType(t, addon.DocumentTypeReminder))
+	assert.NoError(t, withType(t, addon.DocumentTypeCollectionNote))
+	assert.ErrorContains(t, withType(t, "INV01"), "must be a known document type")
 }

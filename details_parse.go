@@ -316,13 +316,15 @@ func (p *parser) notes() []*org.Note {
 }
 
 // finvoiceTypes maps the Finvoice type codes that are invoices to GOBL
-// invoice types; quotations, orders, reminders and the rest of the SPY list
-// are not.
+// invoice types; quotations, orders and the rest of the SPY list are not.
+// Reminders and collection notes are told apart by an extension.
 var finvoiceTypes = map[string]cbc.Key{
-	typeCodeInvoice:     bill.InvoiceTypeStandard,
-	typeCodeCreditNote:  bill.InvoiceTypeCreditNote,
-	typeCodeProforma:    bill.InvoiceTypeProforma,
-	typeCodeSelfBilling: bill.InvoiceTypeStandard,
+	typeCodeInvoice:        bill.InvoiceTypeStandard,
+	typeCodeCreditNote:     bill.InvoiceTypeCreditNote,
+	typeCodeCollectionNote: bill.InvoiceTypeStandard,
+	typeCodeProforma:       bill.InvoiceTypeProforma,
+	typeCodeSelfBilling:    bill.InvoiceTypeStandard,
+	typeCodeReminder:       bill.InvoiceTypeStandard,
 }
 
 // untdidInvoiceTypes maps UNTDID 1001 document type codes to GOBL invoice types.

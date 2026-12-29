@@ -73,6 +73,7 @@ func TestRoundTripCases(t *testing.T) {
 			inv.Ordering.Projects = []*org.DocumentRef{{Code: "PRJ-3"}}
 			inv.Ordering.Tender = []*org.DocumentRef{{Code: "TND-5"}}
 		}},
+		{"payment reminder", "invoice", withDocumentType(addon.DocumentTypeReminder)},
 		{"line period", "invoice", func(inv *bill.Invoice) {
 			inv.Lines[0].Period = &cal.Period{Start: cal.NewDate(2026, 8, 1), End: cal.NewDate(2026, 8, 31)}
 		}},

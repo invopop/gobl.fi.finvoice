@@ -10,6 +10,16 @@ import (
 // serves a party's e-invoice address.
 const ExtKeyOperator cbc.Key = "fi-finvoice-operator"
 
+// ExtKeyDocumentType marks an invoice that asks again for a debt already
+// invoiced, which GOBL has no invoice type for.
+const ExtKeyDocumentType cbc.Key = "fi-finvoice-document-type"
+
+// Values of ExtKeyDocumentType, the Finvoice codes of the SPY code list.
+const (
+	DocumentTypeCollectionNote cbc.Code = "INV05"
+	DocumentTypeReminder       cbc.Code = "INV08"
+)
+
 var extensions = []*cbc.Definition{
 	{
 		Key:     ExtKeyOperator,
@@ -41,6 +51,37 @@ var extensions = []*cbc.Definition{
 				}
 				~~~
 			`),
+		},
+	},
+	{
+		Key: ExtKeyDocumentType,
+		Name: i18n.String{
+			i18n.EN: "Finvoice document type",
+			i18n.FI: "Finvoice-laskutyyppi",
+		},
+		Desc: i18n.String{
+			i18n.EN: here.Doc(`
+				Finvoice type of a document that asks for a debt that may already have
+				been invoiced. It is a standard invoice in GOBL, so check this extension
+				in the invoice's ~tax.ext~ before booking it as a new purchase. Any other
+				invoice goes without it.
+			`),
+		},
+		Values: []*cbc.Definition{
+			{
+				Code: DocumentTypeCollectionNote,
+				Name: i18n.String{
+					i18n.EN: "Collection note",
+					i18n.FI: "Perintälasku",
+				},
+			},
+			{
+				Code: DocumentTypeReminder,
+				Name: i18n.String{
+					i18n.EN: "Payment reminder",
+					i18n.FI: "Huomautuslasku",
+				},
+			},
 		},
 	},
 }

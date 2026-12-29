@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	finvoice "github.com/invopop/gobl.fi.finvoice"
+	"github.com/invopop/gobl.fi.finvoice/addon"
 	"github.com/invopop/gobl/bill"
+	"github.com/invopop/gobl/catalogues/untdid"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/tax"
 	"github.com/stretchr/testify/assert"
@@ -51,8 +53,23 @@ func TestParseTypeCodes(t *testing.T) {
 		inv := parseMessage(t, message{details: details})
 		assert.Equal(t, []cbc.Key{tax.TagPartial, tax.TagSelfBilled}, inv.GetTags())
 	})
+	t.Run("reminders and collection notes are marked standard invoices", func(t *testing.T) {
+		for _, code := range []string{"INV05", "INV08"} {
+			details := `<InvoiceTypeCode>` + code + `</InvoiceTypeCode><InvoiceTypeCodeUN>380</InvoiceTypeCodeUN><InvoiceTypeText>X</InvoiceTypeText><OriginCode>Original</OriginCode><InvoiceNumber>77</InvoiceNumber>`
+			env, err := finvoice.Parse(message{details: details}.bytes())
+			require.NoError(t, err)
+			require.NoError(t, env.Validate())
+			inv := env.Extract().(*bill.Invoice)
+			assert.Equal(t, bill.InvoiceTypeStandard, inv.Type)
+			assert.Equal(t, code, inv.Tax.Ext.Get(addon.ExtKeyDocumentType).String())
+			assert.Equal(t, "380", inv.Tax.Ext.Get(untdid.ExtKeyDocumentType).String())
+		}
+	})
+	t.Run("an ordinary invoice has no document type", func(t *testing.T) {
+		assert.False(t, parseMessage(t, message{}).Tax.Ext.Has(addon.ExtKeyDocumentType))
+	})
 	t.Run("messages that are not invoices are refused", func(t *testing.T) {
-		for _, code := range []string{"TES01", "QUO01", "INV08"} {
+		for _, code := range []string{"TES01", "QUO01", "INV03"} {
 			details := `<InvoiceTypeCode>` + code + `</InvoiceTypeCode><InvoiceTypeText>X</InvoiceTypeText><OriginCode>Original</OriginCode><InvoiceNumber>77</InvoiceNumber>`
 			_, err := finvoice.Parse(message{details: details}.bytes())
 			require.ErrorIs(t, err, finvoice.ErrUnsupportedDocumentType)
